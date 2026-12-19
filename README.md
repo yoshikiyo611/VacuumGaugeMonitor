@@ -3,6 +3,8 @@
 Raspberry Pi Pico (RP2040) と 24bit ΔΣ ADC MCP3564R で作った、真空計モニタ用のDC電圧計のファームウェアです。
 真空計の出力電圧を10PLC積分で測定し、圧力 (Pa) または電圧 (V) で 16×2 文字のLCDとUSBシリアルに出力します。
 
+![真空計とVacuum Gauge Monitor本体](docs/images/overview.jpg)
+
 ## 仕様
 
 | 項目 | 内容 |
@@ -22,6 +24,8 @@ Raspberry Pi Pico (RP2040) と 24bit ΔΣ ADC MCP3564R で作った、真空計�
 |---|---|---|
 | Vacuum Gauge Monitor | [docs/VacuumGaugeMonitor.pdf](docs/VacuumGaugeMonitor.pdf) | Raspberry Pi Pico、LCD (SC1602)、+5V電源 (NJM7805)、ADC基板・真空計との接続 |
 | 5.5-Digit Voltmeter (ADC基板) | [docs/5.5-Digit_Voltmeter.pdf](docs/5.5-Digit_Voltmeter.pdf) | 入力分圧・差動アンプ (ADA4522)、ADC (MCP3564R)、±5V / 3.3V電源 |
+
+![ADC基板 (5.5-Digit Voltmeter)](docs/images/adc_board.jpg)
 
 - 電源は J2 から ±15V を入れ、Monitor基板で +5V を作ってADC基板に供給します。
 - ADC基板とは J1 (10ピン) でSPI、/IRQ、MCLKを接続します。
