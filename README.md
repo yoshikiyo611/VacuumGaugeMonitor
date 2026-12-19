@@ -16,6 +16,17 @@ Raspberry Pi Pico (RP2040) と 24bit ΔΣ ADC MCP3564R で作った、真空計�
 | 調整 | +12V / -12V の2点でゲイン・オフセットを求め、フラッシュに保存 |
 | 通信 | USBシリアル (CDC) |
 
+## 回路図
+
+| 基板 | 回路図 | 内容 |
+|---|---|---|
+| Vacuum Gauge Monitor | [docs/VacuumGaugeMonitor.pdf](docs/VacuumGaugeMonitor.pdf) | Raspberry Pi Pico、LCD (SC1602)、+5V電源 (NJM7805)、ADC基板・真空計との接続 |
+| 5.5-Digit Voltmeter (ADC基板) | [docs/5.5-Digit_Voltmeter.pdf](docs/5.5-Digit_Voltmeter.pdf) | 入力分圧・差動アンプ (ADA4522)、ADC (MCP3564R)、±5V / 3.3V電源 |
+
+- 電源は J2 から ±15V を入れ、Monitor基板で +5V を作ってADC基板に供給します。
+- ADC基板とは J1 (10ピン) でSPI、/IRQ、MCLKを接続します。
+- 真空計とは J4 で接続し、BUSY信号を受けます (R1 10kΩで3.3Vにプルアップ)。
+
 ## 接続
 
 | 信号 | Pico GPIO |
