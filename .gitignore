@@ -1,2 +1,5 @@
 build
 !.vscode/*
+
+# Updater build output (distribute via GitHub Releases)
+tools/Updater/*.exe

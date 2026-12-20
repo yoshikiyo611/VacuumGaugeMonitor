@@ -38,7 +38,10 @@ pico_sdk_init()
 add_executable(VacuumGauge main.c LcdControl.c)
 
 pico_set_program_name(VacuumGauge "VacuumGauge")
-pico_set_program_version(VacuumGauge "0.1")
+# ファームウェアのバージョン (ver? コマンドで表示)
+set(FW_VERSION "1.0.0")
+pico_set_program_version(VacuumGauge ${FW_VERSION})
+target_compile_definitions(VacuumGauge PRIVATE FW_VERSION="${FW_VERSION}")
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(VacuumGauge 0)
@@ -59,6 +62,7 @@ target_link_libraries(VacuumGauge
         hardware_pwm
         hardware_flash
         pico_flash
+        pico_bootrom
         )
 
 pico_add_extra_outputs(VacuumGauge)

@@ -18,6 +18,7 @@
 #include <math.h>
 #include "pico/stdlib.h"
 #include "pico/flash.h"
+#include "pico/bootrom.h"
 #include "hardware/flash.h"
 #include "hardware/spi.h"
 #include "hardware/gpio.h"
@@ -144,6 +145,11 @@ _Static_assert(ADC_SAMPLE_RATE % 300 == 0, "Sample rate must be a multiple of 50
 
 #define BUFFER_SIZE         64             // コマンドバッファサイズ
 
+#ifndef FW_VERSION
+#define FW_VERSION          "unknown"      // ファームウェアのバージョン (CMakeLists.txt で定義)
+#endif
+#define BOOTSEL_DELAY_MS    200            // BOOTSEL再起動前に応答とLCD表示を出し切る待ち時間 [ms] (LCD全面の書き換えは約65ms)
+
 //=============================================================================
 // グローバル変数
 //=============================================================================
@@ -229,6 +235,8 @@ typedef struct {
 
 static void cmd_help(const char *arg);
 static void cmd_idn(const char *arg);
+static void cmd_version(const char *arg);
+static void cmd_bootsel(const char *arg);
 static void cmd_read_voltage(const char *arg);
 static void cmd_trigger_read(const char *arg);
 static void cmd_set_unit(const char *arg);
@@ -245,6 +253,8 @@ static void cmd_get_calibration(const char *arg);
 static const CommandNode command_tree[] = {
     {"help?", cmd_help, "Show available commands"},
     {"*idn?", cmd_idn, "Return device identification"},
+    {"ver?", cmd_version, "Return firmware version"},
+    {"bootsel", cmd_bootsel, "Reboot into BOOTSEL mode for firmware update (USB drive RPI-RP2)"},
     {"volt?", cmd_read_voltage, "Read latest input voltage in V (DC, integrated over 10 PLC)"},
     {"read?", cmd_trigger_read, "Trigger a new 10 PLC measurement and read it (V or Pa, see 'unit')"},
     {"unit", cmd_set_unit, "Set display unit Pa (default) or V, 10V = 133.32kPa (e.g., 'unit v')"},
@@ -369,6 +379,22 @@ static void cmd_help(const char *arg) {
 
 static void cmd_idn(const char *arg) {
     printf("VacuumGauge\r\n");
+}
+
+static void cmd_version(const char *arg) {
+    printf("%s\r\n", FW_VERSION);
+}
+
+// ファームウェア更新: BOOTSELモードで再起動し、USBドライブ (RPI-RP2) として見えるようにする
+// uf2ファイルをドライブにコピーすると書き込み後に自動で再起動する
+static void cmd_bootsel(const char *arg) {
+    printf("Rebooting to BOOTSEL\r\n");
+    lcd_position(0, 0);
+    lcd_printf("Firmware update ");
+    lcd_position(0, 1);
+    lcd_printf("  Waiting...    ");
+    sleep_ms(BOOTSEL_DELAY_MS);  // USBへの応答とLCD表示 (タイマー割り込みで1文字ずつ) を出し切る
+    reset_usb_boot(0, 0);        // MSD・PICOBOOT両方のインターフェースを有効にして再起動
 }
 
 static void cmd_read_voltage(const char *arg) {

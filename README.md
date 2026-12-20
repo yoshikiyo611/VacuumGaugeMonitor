@@ -55,6 +55,31 @@ VS Code の Raspberry Pi Pico 拡張機能 (Pico SDK 2.3.1) でビルドしま�
 2. Pico 拡張機能の **Compile Project** でビルド
 3. Pico の BOOTSEL ボタンを押しながらUSBを接続し、`build/VacuumGauge.uf2` をドライブにコピー
 
+## ファームウェアの更新 (USB経由)
+
+ケースを開けずに、USBケーブルだけでファームウェアを更新できます。
+
+1. VacuumGauge をPCにUSBで接続する
+2. 更新用の `VacuumGauge.uf2` を `VacuumGaugeUpdater.exe` にドラッグ＆ドロップする
+3. 画面の表示に従って待つ。書き込みが終わると自動で再起動し、新しいバージョンを表示する
+
+更新ツールは次の順に動きます。
+
+1. uf2 ファイルが RP2040 用で、VacuumGauge のファームウェアかを確認する
+2. USBシリアルで `bootsel` コマンドを送り、BOOTSELモード (USBドライブ `RPI-RP2`) で再起動させる
+   - `bootsel` コマンドのない古いファームウェアでは、pico-sdk 標準の「1200bpsでポートを開くとBOOTSELで再起動する」機能を使う
+3. USBドライブに uf2 をコピーする
+4. 再起動後に `ver?` で新しいバージョンを確認する
+
+- ターミナルソフトでCOMポートを開いている場合は、閉じてから実行してください。
+- 更新が途中で失敗した場合は、BOOTSELボタンを押しながらUSBを接続し直してから、もう一度ドラッグ＆ドロップしてください (USBドライブが見えていれば、そのまま書き込みます)。
+
+### 更新ツールのビルド
+
+`tools/Updater/build.cmd` を実行すると `VacuumGaugeUpdater.exe` ができます。Windows に標準で入っている .NET Framework 4 の C# コンパイラを使うので、追加のインストールは不要です。
+
+ファームウェアのバージョンは `CMakeLists.txt` の `FW_VERSION` で設定します。
+
 ## 使い方
 
 ### LCD表示
@@ -94,6 +119,8 @@ PCとUSBで接続すると、仮想COMポートとして認識されます。タ
 |---|---|
 | `help?` | コマンド一覧を表示 |
 | `*idn?` | `VacuumGauge` を返す |
+| `ver?` | ファームウェアのバージョンを返す (例 `1.0.0`) |
+| `bootsel` | ファームウェア更新のため、BOOTSELモード (USBドライブ `RPI-RP2`) で再起動する |
 
 ### 測定
 
