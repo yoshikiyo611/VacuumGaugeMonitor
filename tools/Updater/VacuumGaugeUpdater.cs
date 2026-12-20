@@ -296,51 +296,89 @@ static class VacuumGaugeUpdater
         return sp;
     }
 
+    // ポートを確実に閉じる
+    // SerialPort.Close() は内部でまず Flush するため、デバイスが USB から消えた後だと例外になり、
+    // ポートのハンドルが閉じられずに残る (ツールを終了するまで他のソフトからポートを開けなくなる)。
+    // そのため BaseStream も直接閉じ、残ったハンドルはファイナライザで解放させる
+    static void ClosePort(SerialPort sp)
+    {
+        Stream stream = null;
+        try {
+            if (sp.IsOpen) {
+                stream = sp.BaseStream;
+            }
+        } catch (Exception) {
+        }
+        try {
+            sp.Close();
+        } catch (Exception) {
+        }
+        if (stream != null) {
+            try {
+                stream.Close();
+            } catch (Exception) {
+            }
+        }
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     // ver? の応答 (古いファームウェアなど、取得できなければ null)
     static string QueryVersion(string port)
     {
+        SerialPort sp = null;
         try {
-            using (SerialPort sp = OpenPort(port, 115200)) {
-                Thread.Sleep(100);
-                sp.DiscardInBuffer();
-                sp.Write("ver?\r\n");
-                string reply = sp.ReadLine().Trim();
-                if (reply.Length == 0 || reply.StartsWith("Unknown")) {
-                    return null;
-                }
-                return reply;
+            sp = OpenPort(port, 115200);
+            Thread.Sleep(100);
+            sp.DiscardInBuffer();
+            sp.Write("ver?\r\n");
+            string reply = sp.ReadLine().Trim();
+            if (reply.Length == 0 || reply.StartsWith("Unknown")) {
+                return null;
             }
+            return reply;
         } catch (TimeoutException) {
             return null;
         } catch (IOException) {
             return null;
+        } finally {
+            if (sp != null) {
+                ClosePort(sp);
+            }
         }
     }
 
+    // bootsel コマンドを送ってすぐにポートを閉じる
+    // (ファームウェアは応答後 200ms 待ってから再起動するので、デバイスが消える前に閉じ終わる)
     static void SendBootsel(string port)
     {
+        SerialPort sp = null;
         try {
-            using (SerialPort sp = OpenPort(port, 115200)) {
-                sp.Write("bootsel\r\n");
-                Thread.Sleep(300);
-            }
+            sp = OpenPort(port, 115200);
+            sp.Write("bootsel\r\n");
+            sp.BaseStream.Flush();
         } catch (IOException) {
-            // 再起動でポートが消えると閉じるときに例外になることがある
         } catch (InvalidOperationException) {
+        } finally {
+            if (sp != null) {
+                ClosePort(sp);
+            }
         }
     }
 
     // pico-sdk の stdio_usb は、ボーレート 1200bps でポートを開くと BOOTSEL モードで再起動する
+    // (開いた瞬間に再起動するため、閉じるときにはデバイスが消えている)
     static void Touch1200(string port)
     {
+        SerialPort sp = null;
         try {
-            using (SerialPort sp = OpenPort(port, 1200)) {
-                Thread.Sleep(300);
-            }
-        } catch (IOException) {
-        } catch (InvalidOperationException) {
+            sp = OpenPort(port, 1200);
         } catch (Exception) {
             // ポートがすでに消えている場合
+        } finally {
+            if (sp != null) {
+                ClosePort(sp);
+            }
         }
     }
 
